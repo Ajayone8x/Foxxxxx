@@ -1,158 +1,64 @@
-<!DOCTYPE html>
-<html lang="th">
+<!doctype html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <title>Simple HLS Player</title>
+  <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Enjoy</title>
   <style>
-    html, body {
-      height: 100%;
-      margin: 0;
-      background: black;
-      overflow: hidden;
-      font-family: sans-serif;
-    }
-    #videoContainer {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: black;
-    }
-    video {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      background: black;
-    }
-
-    /* Telegram popup overlay */
-    #popupOverlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.65);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 50;
-      animation: fadeIn 0.6s ease forwards;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    .popupBox {
-      background: linear-gradient(180deg, #1f1f1f 0%, #000000 100%);
-      padding: 20px;
-      border-radius: 14px;
-      box-shadow: 0 0 30px rgba(255, 165, 0, 0.8);
-      text-align: center;
-      color: white;
-      width: 90%;
-      max-width: 360px;
-      border: 2px solid rgba(255, 165, 0, 0.8);
-      animation: popIn 0.5s ease forwards;
-    }
-    @keyframes popIn {
-      from { transform: scale(0.85); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
-
-    .popupBox h2 {
-      font-size: 1.5rem;
-      color: orange;
-      margin-bottom: 10px;
-      text-shadow: 0 0 8px orange;
-    }
-    .popupBox p {
-      font-size: 0.95rem;
-      color: #ddd;
-      margin-bottom: 18px;
-    }
-
-    .popupBtn {
-      display: block;
-      width: 100%;
-      padding: 12px;
-      font-size: 1rem;
-      border-radius: 8px;
-      border: none;
-      cursor: pointer;
-      margin-top: 8px;
-      transition: 0.3s;
-    }
-    .joinBtn {
-      background: orange;
-      color: black;
-      font-weight: bold;
-    }
-    .joinBtn:hover {
-      background: #ffb733;
-    }
-    .joinedBtn {
-      background: #333;
-      color: white;
-    }
-    .joinedBtn:hover {
-      background: #444;
-    }
+    body { margin: 0; background: #000; color: #fff; font-family: system-ui, Arial; }
+    .player-wrap { max-width: 960px; margin: 24px auto; }
+    #jw-player { width: 100%; height: 0; padding-top: 56.25%; position: relative; }
+    #jw-player > div { position: absolute; inset: 0; } /* make jwplayer container fill area */
   </style>
 </head>
 <body>
-  <div id="videoContainer">
-    <video id="video" controls autoplay playsinline muted></video>
+  <div class="player-wrap">
+    <h3 style="margin:0 0 8px 0">JW Player — HLS (m3u8)</h3>
+    <div id="jw-player"></div>
   </div>
 
-  <!-- Telegram Popup -->
-  <div id="popupOverlay">
-    <div class="popupBox">
-      <h2>📢 Support Us!</h2>
-      <p>Join our Telegram channel <b>@cricketcorner</b> for instant updates, highlights, and exclusive links.</p>
-      <button class="popupBtn joinBtn" onclick="window.open('https://t.me/The_Cricket_Corner','_blank')">Join Now</button>
-      <button class="popupBtn joinedBtn" onclick="closePopup()">Already Joined</button>
-    </div>
-  </div>
+  <!-- Replace the library ID below with your JW Player library key -->
+  <script src="https://cdn.jwplayer.com/libraries/SAHhwvZq.js"></script>
 
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.1/dist/hls.min.js"></script>
   <script>
-    const streamUrl = "http://spr1.packetcdn.me:2800/8be1228d2852985bbab5bc312fd661054b64af718c39015e550469fb10b1/index.m3u8?token=574955c90027897f17083bd6c0139f086bd64157d16b951c995e5e39b20e4d533e310d6be84ca87fbba0df032c727a4afaedac0769a8a26432e3607161abc9e8cb41a724d3-18d2051c91ea760e58258cf392e686cf";
-    const video = document.getElementById('video');
+    // Replace the file URL with your .m3u8 link
+    const m3u8Url = "http://spr1.packetcdn.me:2800/8be1228d2852985bbab5bc312fd661054b64af718c39015e550469fb10b1/index.m3u8?token=574955c90027897f17083bd6c0139f086bd64157d16b951c995e5e39b20e4d533e310d6be84ca87fbba0df032c727a4afaedac0769a8a26432e3607161abc9e8cb41a724d3-18d2051c91ea760e58258cf392e686cf";
 
-    function attachNative() {
-      video.src = streamUrl;
-      video.addEventListener('loadedmetadata', () => {
-        video.play().catch(()=>{});
-      });
-    }
+    // Safe setup with error logging
+    function setupPlayer() {
+      try {
+        const playerInstance = jwplayer("jw-player");
 
-    function attachHls() {
-      if (window.Hls && Hls.isSupported()) {
-        const hls = new Hls();
-        hls.loadSource(streamUrl);
-        hls.attachMedia(video);
-        hls.on(Hls.Events.MANIFEST_PARSED, function() {
-          video.play().catch(()=>{});
+        playerInstance.setup({
+          file: m3u8Url,
+          type: "hls",
+          width: "100%",
+          aspectratio: "16:9",
+          autostart: false,
+          primary: "html5", // prefer HTML5
+          hlshtml: true,    // prefer native HLS where available
+          mute: false,
+          controls: true,
+          // Optional: a poster image
+          // image: "https://example.com/poster.jpg"
         });
-      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        attachNative();
-      } else {
-        alert('HLS not supported');
+
+        // Helpful event listeners for debugging
+        playerInstance.on('ready', () => console.log("JW Player ready"));
+        playerInstance.on('play', () => console.log("Playback started"));
+        playerInstance.on('error', (err) => console.error("JW Player error:", err));
+        playerInstance.on('buffer', () => console.log("buffering..."));
+        playerInstance.on('setupError', (err) => console.error("Setup error:", err));
+      } catch (e) {
+        console.error("Fatal error setting up JW Player:", e);
       }
     }
 
-    (function init() {
-      if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        attachNative();
-      } else {
-        attachHls();
-      }
-    })();
-
-    function closePopup() {
-      document.getElementById('popupOverlay').style.display = 'none';
-      video.muted = false; // unmute after closing
+    // Wait until jwplayer library is available
+    if (typeof jwplayer === "undefined") {
+      console.error("jwplayer library not found. Check the <script> src library id.");
+    } else {
+      setupPlayer();
     }
   </script>
 </body>
